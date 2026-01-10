@@ -45,6 +45,17 @@ class Barang_model extends CI_Model
         return $query->result();
     }
 
+    // public function update_stock($barang_id, $jumlah_perubahan, $operation = 'subtract')
+    // {
+    //     if ($operation == 'subtract') {
+    //         $sql = "UPDATE {$this->table} SET JUMLAH = JUMLAH - ? WHERE BARANG_ID = ?";
+    //     } else {
+    //         $sql = "UPDATE {$this->table} SET JUMLAH = JUMLAH + ? WHERE BARANG_ID = ?";
+    //     }
+
+    //     return $this->db->query($sql, array($jumlah_perubahan, $barang_id));
+    // }
+
     public function insert($data)
     {
         $sql = "INSERT INTO {$this->table} 
@@ -60,6 +71,39 @@ class Barang_model extends CI_Model
             $data['tanggal_perolehan'],
             $data['status_barang']
         ));
+    }
+
+    public function generate_kode_barang($kategori_id)
+    {
+        // ambil prefix kategori
+        $kategori = $this->db
+            ->where('KATEGORI_ID', $kategori_id)
+            ->get('KATEGORI')
+            ->row();
+
+        if (!$kategori) {
+            return null;
+        }
+
+        $prefix = strtoupper($kategori->NAMA_KATEGORI); // ATK
+
+        // ambil kode terakhir berdasarkan prefix
+        $sql = "
+        SELECT MAX(TO_NUMBER(SUBSTR(KODE_BARANG, LENGTH(?) + 1))) AS LAST_NUM
+        FROM BARANG
+        WHERE KODE_BARANG LIKE ?
+    ";
+
+        $query = $this->db->query($sql, [
+            $prefix,
+            $prefix . '%'
+        ])->row();
+
+        $last = $query->LAST_NUM ?? 0;
+        $next = $last + 1;
+
+        // format jadi ATK001, ATK002, dst
+        return $prefix . str_pad($next, 3, '0', STR_PAD_LEFT);
     }
 
     public function update($id, $data)
@@ -96,5 +140,65 @@ class Barang_model extends CI_Model
     {
         $sql = "DELETE FROM {$this->table} WHERE BARANG_ID = ?";
         return $this->db->query($sql, array($id));
+    }
+    public function merge_duplicates()
+    {
+        $this->db->trans_start();
+
+        $merged_count = 0;
+        $total_qty = 0;
+
+        // 1. Cari semua barang yang duplikat (nama + kategori + lokasi sama)
+        $sql = "
+        SELECT 
+            NAMA_BARANG, 
+            KATEGORI_ID, 
+            LOKASI_ID,
+            COUNT(*) as JUMLAH_DUPLIKAT,
+            MIN(BARANG_ID) as BARANG_ID_UTAMA,
+            SUM(JUMLAH) as TOTAL_STOK
+        FROM BARANG
+        GROUP BY NAMA_BARANG, KATEGORI_ID, LOKASI_ID
+        HAVING COUNT(*) > 1
+    ";
+
+        $duplicates = $this->db->query($sql)->result();
+
+        foreach ($duplicates as $dup) {
+            // 2. Ambil semua barang duplikat
+            $items = $this->db->where([
+                'NAMA_BARANG' => $dup->NAMA_BARANG,
+                'KATEGORI_ID' => $dup->KATEGORI_ID,
+                'LOKASI_ID' => $dup->LOKASI_ID
+            ])->get('BARANG')->result();
+
+            if (count($items) <= 1) continue;
+
+            $keep_id = $dup->BARANG_ID_UTAMA;
+            $total_stock = $dup->TOTAL_STOK;
+
+            // 3. Update stok barang utama dengan total semua duplikat
+            $this->db->where('BARANG_ID', $keep_id)
+                ->update('BARANG', ['JUMLAH' => $total_stock]);
+
+            // 4. Hapus barang duplikat lainnya
+            foreach ($items as $item) {
+                if ($item->BARANG_ID != $keep_id) {
+                    $this->db->where('BARANG_ID', $item->BARANG_ID)
+                        ->delete('BARANG');
+                    $merged_count++;
+                }
+            }
+
+            $total_qty += $total_stock;
+        }
+
+        $this->db->trans_complete();
+
+        return [
+            'success' => $this->db->trans_status(),
+            'merged' => $merged_count,
+            'total_qty' => $total_qty
+        ];
     }
 }

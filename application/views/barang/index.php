@@ -23,7 +23,16 @@
                 <a href="<?= site_url('barang/tambah') ?>" class="btn btn-primary">
                     <i class="fa fa-plus"></i> Tambah Barang
                 </a>
+                <?php if ($this->session->userdata('role') == 1): // atau 'role_id' 
+                ?>
+                    <a href="<?= site_url('barang/cleanup_duplicates') ?>"
+                        class="btn btn-warning"
+                        onclick="return confirm('Yakin ingin menggabungkan data duplikat? Proses ini tidak bisa dibatalkan!')">
+                        <i class="fa fa-broom"></i> Bersihkan Duplikat
+                    </a>
+                <?php endif; ?>
             </div>
+
             <div class="box-body">
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped" id="table-barang">

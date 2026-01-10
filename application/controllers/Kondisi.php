@@ -97,9 +97,8 @@ class Kondisi extends CI_Controller
 
     public function hapus($id)
     {
-        kondisi = $this->Kondisi_model->get_by_id(
-            id
-        );
+        $kondisi = $this->Kondisi_model->get_by_id($id);
+
         if (!$kondisi) {
             show_404();
         }
@@ -116,6 +115,7 @@ class Kondisi extends CI_Controller
         } else {
             $this->session->set_flashdata('error', 'Gagal menghapus data kondisi');
         }
+
         redirect('kondisi');
     }
 }

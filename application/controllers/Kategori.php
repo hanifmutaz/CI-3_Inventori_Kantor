@@ -46,9 +46,6 @@ class Kategori extends CI_Controller
                 // Log aktivitas
                 $this->Log_model->insert_log(
                     get_user_id(),
-                    NULL,
-                    NULL,
-                    NULL,
                     'Menambah kategori: ' . $insert_data['nama_kategori']
                 );
 

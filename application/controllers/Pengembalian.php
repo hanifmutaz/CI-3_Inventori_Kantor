@@ -97,10 +97,9 @@ class Pengembalian extends CI_Controller
                 // Log aktivitas
                 $this->Log_model->insert_log(
                     get_user_id(),
+                    'Memproses pengembalian barang',
                     $peminjaman_id,
-                    $pengembalian_id,
-                    NULL,
-                    'Memproses pengembalian barang'
+                    $pengembalian_id
                 );
 
                 // Commit transaksi

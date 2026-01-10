@@ -40,6 +40,9 @@ if (!function_exists('get_user_id')) {
     function get_user_id()
     {
         $CI = &get_instance();
-        return $CI->session->userdata('user_id');
+        $user_id = $CI->session->userdata('user_id');
+
+        // Pastikan return integer
+        return intval($user_id);
     }
 }

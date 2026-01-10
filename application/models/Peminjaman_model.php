@@ -18,7 +18,7 @@ class Peminjaman_model extends CI_Model
                     TO_CHAR(p.TANGGAL_KEMBALI, 'DD-MM-YYYY') AS TANGGAL_KEMBALI,
                     p.STATUS_PEMINJAMAN
                 FROM {$this->table} p
-                INNER JOIN USER u ON p.USER_ID = u.USER_ID
+                INNER JOIN USERS u ON p.USER_ID = u.USER_ID
                 ORDER BY p.PEMINJAMAN_ID DESC";
 
         $query = $this->db->query($sql);
@@ -49,7 +49,7 @@ class Peminjaman_model extends CI_Model
                     TO_CHAR(p.TANGGAL_PINJAM, 'DD-MM-YYYY') AS TGL_PINJAM,
                     TO_CHAR(p.TANGGAL_KEMBALI, 'DD-MM-YYYY') AS TGL_KEMBALI
                 FROM {$this->table} p
-                INNER JOIN USER u ON p.USER_ID = u.USER_ID
+                INNER JOIN USERS u ON p.USER_ID = u.USER_ID
                 WHERE p.PEMINJAMAN_ID = ?";
 
         $query = $this->db->query($sql, array($id));
@@ -76,24 +76,26 @@ class Peminjaman_model extends CI_Model
 
     public function insert($data)
     {
+        // Step 1: Ambil next ID dari sequence
+        $sql_seq = "SELECT PEMINJAMAN_SEQ.NEXTVAL AS NEXT_ID FROM DUAL";
+        $query_seq = $this->db->query($sql_seq);
+        $row = $query_seq->row();
+        $next_id = $row->NEXT_ID;
+
+        // Step 2: Insert dengan ID yang sudah dapat
         $sql = "INSERT INTO {$this->table} 
                 (PEMINJAMAN_ID, USER_ID, TANGGAL_PINJAM, TANGGAL_KEMBALI, STATUS_PEMINJAMAN)
-                VALUES (PEMINJAMAN_SEQ.NEXTVAL, ?, TO_DATE(?, 'YYYY-MM-DD'), TO_DATE(?, 'YYYY-MM-DD'), ?)
-                RETURNING PEMINJAMAN_ID INTO :id";
+                VALUES (?, ?, TO_DATE(?, 'YYYY-MM-DD'), TO_DATE(?, 'YYYY-MM-DD'), ?)";
 
-        $stmt = oci_parse($this->db->conn_id, $sql);
+        $result = $this->db->query($sql, array(
+            $next_id,
+            $data['user_id'],
+            $data['tanggal_pinjam'],
+            $data['tanggal_kembali'],
+            $data['status_peminjaman']
+        ));
 
-        oci_bind_by_name($stmt, ':id', $peminjaman_id, 20);
-        oci_bind_by_name($stmt, ':p1', $data['user_id']);
-        oci_bind_by_name($stmt, ':p2', $data['tanggal_pinjam']);
-        oci_bind_by_name($stmt, ':p3', $data['tanggal_kembali']);
-        oci_bind_by_name($stmt, ':p4', $data['status_peminjaman']);
-
-        if (oci_execute($stmt, OCI_NO_AUTO_COMMIT)) {
-            return $peminjaman_id;
-        }
-
-        return false;
+        return $result ? $next_id : false;
     }
 
     public function insert_detail($data)

@@ -102,14 +102,17 @@ class Peminjaman extends CI_Controller
                 // Log aktivitas
                 $this->Log_model->insert_log(
                     get_user_id(),
-                    $peminjaman_id,
-                    NULL,
-                    NULL,
-                    'Melakukan peminjaman barang'
+                    'Melakukan peminjaman barang',
+                    $peminjaman_id
                 );
 
                 // Commit transaksi
                 $this->db->trans_commit();
+
+                // echo "User ID: " . get_user_id();
+                // echo "<br>Session Data: ";
+                // var_dump($this->session->userdata());
+                // die();
 
                 $this->session->set_flashdata('success', 'Peminjaman berhasil disimpan');
                 redirect('peminjaman');
@@ -117,9 +120,23 @@ class Peminjaman extends CI_Controller
                 // Rollback jika terjadi error
                 $this->db->trans_rollback();
 
+                // TAMBAHKAN INI UNTUK DEBUG
+                log_message('error', 'Peminjaman Error: ' . $e->getMessage());
+                echo "<pre>";
+                echo "ERROR MESSAGE: " . $e->getMessage() . "\n";
+                echo "ERROR TRACE: " . $e->getTraceAsString();
+                die();
+
                 $this->session->set_flashdata('error', 'Terjadi kesalahan: ' . $e->getMessage());
                 redirect('peminjaman/tambah');
             }
+            //     catch (Exception $e) {
+            //     // Rollback jika terjadi error
+            //     $this->db->trans_rollback();
+
+            //     $this->session->set_flashdata('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            //     redirect('peminjaman/tambah');
+            // }
         }
     }
 

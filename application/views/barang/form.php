@@ -9,7 +9,7 @@
                 <?= form_open('', ['class' => 'form-horizontal']) ?>
 
                 <?php if (!isset($barang)): ?>
-                    <div class="form-group">
+                    <!-- <div class="form-group">
                         <label class="col-sm-2 control-label">Kode Barang <span class="text-danger">*</span></label>
                         <div class="col-sm-6">
                             <input type="text" name="kode_barang" class="form-control"
@@ -17,7 +17,7 @@
                             <?= form_error('kode_barang', '<small class="text-danger">', '</small>') ?>
                             <small class="text-muted">Contoh: BRG-001</small>
                         </div>
-                    </div>
+                    </div> -->
                 <?php endif; ?>
 
                 <div class="form-group">

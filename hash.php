@@ -1,2 +1,2 @@
 <?php
-echo password_hash('kepo', PASSWORD_BCRYPT);
+echo password_hash('kontol', PASSWORD_BCRYPT);

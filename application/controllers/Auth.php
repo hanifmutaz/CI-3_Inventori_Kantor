@@ -56,10 +56,7 @@ class Auth extends CI_Controller
                 // Log aktivitas
                 $this->Log_model->insert_log(
                     $user->USER_ID,
-                    'Login',
-                    null,
-                    null,
-                    null
+                    'Login'
                 );
 
                 // $this->Log_model->insert_log($user->USER_ID, NULL, NULL, NULL, 'Login');
@@ -79,10 +76,7 @@ class Auth extends CI_Controller
         if ($user_id) {
             $this->Log_model->insert_log(
                 $user_id,
-                'Logout',
-                null,
-                null,
-                null
+                'Logout'
             );
         }
 

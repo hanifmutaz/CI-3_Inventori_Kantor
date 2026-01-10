@@ -18,7 +18,7 @@ class Pengembalian_model extends CI_Model
                     pg.CATATAN
                 FROM {$this->table} pg
                 INNER JOIN PEMINJAMAN pm ON pg.PEMINJAMAN_ID = pm.PEMINJAMAN_ID
-                INNER JOIN USER u ON pm.USER_ID = u.USER_ID
+                INNER JOIN USERS u ON pm.USER_ID = u.USER_ID
                 ORDER BY pg.PENGEMBALIAN_ID DESC";
 
         $query = $this->db->query($sql);
@@ -35,7 +35,7 @@ class Pengembalian_model extends CI_Model
                     TO_CHAR(pg.TANGGAL_DIKEMBALIKAN, 'DD-MM-YYYY') AS TGL_DIKEMBALIKAN
                 FROM {$this->table} pg
                 INNER JOIN PEMINJAMAN pm ON pg.PEMINJAMAN_ID = pm.PEMINJAMAN_ID
-                INNER JOIN USER u ON pm.USER_ID = u.USER_ID
+                INNER JOIN USERS u ON pm.USER_ID = u.USER_ID
                 WHERE pg.PENGEMBALIAN_ID = ?";
 
         $query = $this->db->query($sql, array($id));
@@ -60,23 +60,23 @@ class Pengembalian_model extends CI_Model
 
     public function insert($data)
     {
+        $sql_seq = "SELECT PENGEMBALIAN_SEQ.NEXTVAL AS NEXT_ID FROM DUAL";
+        $query_seq = $this->db->query($sql_seq);
+        $row = $query_seq->row();
+        $next_id = $row->NEXT_ID;
+
         $sql = "INSERT INTO {$this->table} 
                 (PENGEMBALIAN_ID, PEMINJAMAN_ID, TANGGAL_DIKEMBALIKAN, CATATAN)
-                VALUES (PENGEMBALIAN_SEQ.NEXTVAL, ?, TO_DATE(?, 'YYYY-MM-DD'), ?)
-                RETURNING PENGEMBALIAN_ID INTO :id";
+                VALUES (?, ?, TO_DATE(?, 'YYYY-MM-DD'), ?)";
 
-        $stmt = oci_parse($this->db->conn_id, $sql);
+        $result = $this->db->query($sql, array(
+            $next_id,
+            $data['peminjaman_id'],
+            $data['tanggal_dikembalikan'],
+            $data['catatan']
+        ));
 
-        oci_bind_by_name($stmt, ':id', $pengembalian_id, 20);
-        oci_bind_by_name($stmt, ':p1', $data['peminjaman_id']);
-        oci_bind_by_name($stmt, ':p2', $data['tanggal_dikembalikan']);
-        oci_bind_by_name($stmt, ':p3', $data['catatan']);
-
-        if (oci_execute($stmt, OCI_NO_AUTO_COMMIT)) {
-            return $pengembalian_id;
-        }
-
-        return false;
+        return $result ? $next_id : false;
     }
 
     public function insert_detail($data)
